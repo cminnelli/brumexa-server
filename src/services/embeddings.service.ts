@@ -11,7 +11,7 @@ export class EmbeddingsService {
 
     constructor() {
         this.genAI = new GoogleGenerativeAI(env.GOOGLE_API_KEY);
-        this.model = this.genAI.getGenerativeModel({ model: 'text-embedding-004' });
+        this.model = this.genAI.getGenerativeModel({ model: 'gemini-embedding-001' });
     }
 
     /**
