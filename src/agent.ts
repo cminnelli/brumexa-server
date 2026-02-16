@@ -25,6 +25,9 @@ export default defineAgent({
         vectorStore.initialize();
     },
     entry: async (ctx: JobContext) => {
+
+        await ctx.connect(); 
+
         const vad = ctx.proc.userData.vad! as silero.VAD;
 
         const assistant = new voice.Agent({
@@ -43,8 +46,42 @@ export default defineAgent({
             }),
             turnDetection: new livekit.turnDetector.MultilingualModel(),
         });
+        
 
-        await session.start({
+        
+
+    const roomName =
+        ctx.job?.room?.name ??
+        ctx.room?.name ??
+        "unknown-room";
+
+    console.log(`🟢 AGENT conectado a room ${roomName}`);
+
+    ctx.room.on("participantConnected", (participant) => {
+        console.log(
+            `👤 ${participant.identity} conectado a room ${roomName}`
+        );
+    });
+
+    ctx.room.on("participantDisconnected", (participant) => {
+        console.log(
+            `❌ ${participant.identity} desconectado de room ${roomName}`
+        );
+    });
+
+    ctx.room.on("trackPublished", (publication, participant) => {
+        console.log(
+            `📡 ${participant.identity} publicó ${publication.kind} en room ${roomName}`
+        );
+    });
+
+    ctx.room.on("trackSubscribed", (track, publication, participant) => {
+        console.log(
+            `🎧 ${participant.identity} enviando ${track.kind} en room ${roomName}`
+        );
+    });   
+
+       await session.start({
             agent: assistant,
             room: ctx.room,
             inputOptions: {
@@ -53,7 +90,9 @@ export default defineAgent({
             },
         });
 
-        await ctx.connect();
+
+    
+
 
         session.generateReply({
             instructions: 'Saluda al usuario y ofrece tu asistencia.',

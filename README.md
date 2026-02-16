@@ -47,6 +47,9 @@ LIVEKIT_API_KEY=tu-api-key
 LIVEKIT_API_SECRET=tu-api-secret
 ESP32_API_KEY=tu-clave-secreta-para-dispositivos
 
+# 2. Descargar modelos dentro de agent.ts
+2 - pnpm download-files
+
 # 3. Generar embeddings (primera vez)
 pnpm run generate-embeddings
 

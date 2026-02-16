@@ -61,6 +61,7 @@ app.post(
         try {
             // Validate request body
             const result = TokenRequestSchema.safeParse(req.body);
+            console.log('Token request received:', req.body);
 
             if (!result.success) {
                 res.status(400).json({
@@ -75,6 +76,7 @@ app.post(
 
             // Auto-generate unique roomName (ensures privacy per device)
             const roomName = `${deviceType}-${deviceId}`;
+            console.log(`Generating token for deviceId: ${deviceId}, deviceType: ${deviceType}, roomName: ${roomName}`);
 
             // Generate token
             const token = await TokenService.generateDeviceToken(deviceId, deviceType, roomName);

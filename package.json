@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "download-files": "tsc && node dist/src/agent.js download-files",
-    "dev": "tsx src/agent.ts dev",
+    "agent": "tsx src/agent.ts dev",
     "server": "tsx src/server/api.ts",
     "generate-embeddings": "tsx scripts/generate-embeddings.ts",
     "clean": "rm -rf node_modules dist pnpm-lock.yaml"
