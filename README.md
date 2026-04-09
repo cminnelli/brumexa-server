@@ -231,4 +231,125 @@ PORT=3000               # Puerto del servidor de tokens (opcional)
 
 ---
 
+## 🔄 Historial de Cambios
+
+### Cambios respecto a la versión original
+
+---
+
+#### ✅ Fix: Crash `mutex lock failed` entre sesiones
+
+**Problema:** El proceso del agente crasheaba con `libc++abi: terminating due to uncaught exception of type std::__1::system_error: mutex lock failed: Invalid argument` al finalizar una sesión.
+
+**Causa:** `BackgroundVoiceCancellation` de `@livekit/noise-cancellation-node` usa código nativo C++ con mutexes. Al terminar el proceso hijo (job process), esos mutexes se destruían en un estado inválido en macOS.
+
+**Fix:** Se eliminó `BackgroundVoiceCancellation` y la dependencia de `@livekit/noise-cancellation-node` del código del agente.
+
+```ts
+// ANTES
+import { BackgroundVoiceCancellation } from '@livekit/noise-cancellation-node';
+await session.start({
+    agent: assistant,
+    room: ctx.room,
+    inputOptions: { noiseCancellation: BackgroundVoiceCancellation() },
+});
+
+// DESPUÉS
+await session.start({ agent: assistant, room: ctx.room });
+```
+
+---
+
+#### ✅ Fix: Crash con `MultilingualModel` de turn detection
+
+**Problema:** Similar al anterior — `livekit.turnDetector.MultilingualModel()` también usa ONNX Runtime internamente. Tenerlo activo junto con el VAD de Silero (que también usa ONNX) generaba conflictos de threading en macOS y causaba que el job process quedara "unresponsive".
+
+**Causa:** Dos instancias de ONNX Runtime en el mismo proceso generan conflictos de mutex al cerrar.
+
+**Fix:** Se desactivó `MultilingualModel` temporalmente. El turn detection queda manejado por el VAD de Silero únicamente.
+
+```ts
+// ANTES
+const session = new voice.AgentSession({
+    vad,
+    stt: "deepgram/nova-2:es",
+    llm: "openai/gpt-4o-mini",
+    tts: ...,
+    turnDetection: new livekit.turnDetector.MultilingualModel(), // ← ELIMINADO
+});
+```
+
+---
+
+#### ✅ Fix: Event listeners registrados antes de `ctx.connect()`
+
+**Problema:** Los eventos `participantConnected` / `participantDisconnected` se registraban *después* de `ctx.connect()`. Por defecto, `ctx.connect()` espera a que haya un participante para resolver — lo que significa que cuando el primer `participantConnected` disparaba, no había nadie escuchando todavía.
+
+**Fix:** Los listeners se registran *antes* de llamar `ctx.connect()`.
+
+---
+
+#### ✅ Fix: Reconexión del participante no reiniciaba la conversación
+
+**Problema:** Cuando un cliente apretaba "Detener" y se volvía a conectar, el agente no respondía o crasheaba silenciosamente.
+
+**Causa raíz:** Cuando un participante se desconecta, LiveKit cierra la `AgentSession` internamente con razón `participant_disconnected`. Al reconectarse, el código llamaba `session.generateReply()` sobre esa sesión ya cerrada → silencio.
+
+**Fix:** Se escucha el evento `'close'` de la sesión para rastrear si está muerta. Al reconectarse, se crea una nueva `AgentSession`:
+
+```ts
+let sessionClosed = false;
+
+(session as any).on('close', (ev) => {
+    sessionClosed = true; // la sesión murió
+});
+
+ctx.room.on("participantConnected", async (participant) => {
+    if (sessionClosed) {
+        // Crear sesión nueva — la vieja no puede reiniciarse
+        const newSession = createSession(vad);
+        await newSession.start({ agent: freshAssistant, room: ctx.room });
+    }
+    activeSession.generateReply({ instructions: 'Saluda al usuario...' });
+});
+```
+
+---
+
+#### ✅ Fix: La conversación no reseteaba al reconectarse
+
+**Problema:** Aunque se creaba una nueva `AgentSession`, el agente "recordaba" la conversación anterior.
+
+**Causa:** El `voice.Agent` es el objeto que acumula el historial de conversación. Se estaba reutilizando la misma instancia entre sesiones.
+
+**Fix:** Al crear una nueva sesión, también se crea un nuevo `voice.Agent`:
+
+```ts
+// ANTES — mismo assistant, historial acumulado
+await newSession.start({ agent: assistant, room: ctx.room });
+
+// DESPUÉS — assistant fresco, pizarrón limpio
+const freshAssistant = new voice.Agent({ instructions, tools: { lookupRestaurantInfo } });
+await newSession.start({ agent: freshAssistant, room: ctx.room });
+```
+
+---
+
+#### ✅ Nuevo: Sistema de logging a archivo
+
+Se agregó logging estructurado que escribe en `logs/sessions.log`:
+
+```
+[2026-04-08T22:19:04Z] WORKER_ENTRY {"room":"my-room"}
+[2026-04-08T22:19:10Z] PARTICIPANT_CONNECTED {"identity":"user-123","room":"my-room"}
+[2026-04-08T22:19:45Z] SESSION_CLOSED {"reason":"participant_disconnected"}
+[2026-04-08T22:19:50Z] PARTICIPANT_CONNECTED {"identity":"user-123","room":"my-room"}
+[2026-04-08T22:19:50Z] SESSION_RESTART {"identity":"user-123","room":"my-room"}
+[2026-04-08T22:19:51Z] SESSION_STARTED {"room":"my-room"}
+```
+
+Eventos registrados: `WORKER_ENTRY`, `AGENT_CONNECTED`, `SESSION_STARTED`, `SESSION_CLOSED`, `SESSION_RESTART`, `PARTICIPANT_CONNECTED`, `PARTICIPANT_DISCONNECTED`, `TRACK_PUBLISHED`, `SESSION_ERROR`.
+
+---
+
 **Desarrollado con ❤️ usando TypeScript, LiveKit y Google Gemini**

@@ -1,0 +1,39 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"settings": {},
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				"label": "Server (tokens)",
+				"type": "shell",
+				"command": "{ lsof -ti:3000 | xargs kill -9; } 2>/dev/null; pnpm run server",
+				"presentation": {
+					"group": "brumexa",
+					"panel": "dedicated",
+					"reveal": "always"
+				},
+				"runOptions": {
+					"runOn": "folderOpen"
+				}
+			},
+			{
+				"label": "Agent (LiveKit)",
+				"type": "shell",
+				"command": "pnpm run agent",
+				"presentation": {
+					"group": "brumexa",
+					"panel": "dedicated",
+					"reveal": "always"
+				},
+				"runOptions": {
+					"runOn": "folderOpen"
+				}
+			}
+		]
+	}
+}
