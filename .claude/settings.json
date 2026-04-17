@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm run *)",
+      "Bash(echo \"EXIT:$?\")",
+      "Bash(npx tsx *)",
+      "Bash(pnpm add *)",
+      "Bash(node -e \"const lk = require\\('@livekit/agents'\\); console.log\\(Object.keys\\(lk\\)\\)\")",
+      "Bash(node -e \"const {inference} = require\\('@livekit/agents'\\); console.log\\(Object.keys\\(inference\\)\\)\")",
+      "Bash(node -e \"const {inference} = require\\('@livekit/agents'\\); const s = new inference.STT\\({model:'groq/whisper-large-v3'}\\); console.log\\('ok'\\)\")",
+      "Bash(node -e \"const lk = require\\('@livekit/agents-plugin-livekit'\\); console.log\\(Object.keys\\(lk\\)\\)\")",
+      "Bash(npm view *)",
+      "Bash(node -e \"const lk = require\\('@livekit/agents-plugin-openai'\\); console.log\\(Object.keys\\(lk\\)\\)\")",
+      "Bash(node -e ' *)",
+      "Bash(node -e \"const {TTS} = require\\('@livekit/agents-plugin-cartesia'\\); console.log\\(TTS.toString\\(\\).slice\\(0,500\\)\\)\")"
+    ]
+  }
+}
