@@ -12,7 +12,10 @@
       "Bash(npm view *)",
       "Bash(node -e \"const lk = require\\('@livekit/agents-plugin-openai'\\); console.log\\(Object.keys\\(lk\\)\\)\")",
       "Bash(node -e ' *)",
-      "Bash(node -e \"const {TTS} = require\\('@livekit/agents-plugin-cartesia'\\); console.log\\(TTS.toString\\(\\).slice\\(0,500\\)\\)\")"
+      "Bash(node -e \"const {TTS} = require\\('@livekit/agents-plugin-cartesia'\\); console.log\\(TTS.toString\\(\\).slice\\(0,500\\)\\)\")",
+      "Bash(pkill -f \"agent2.ts\")",
+      "Bash(curl -s https://api.openai.com/v1/chat/completions -H 'Authorization: Bearer __CMDSUB_OUTPUT__')",
+      "Bash(node -e \"const d=JSON.parse\\(require\\('fs'\\).readFileSync\\('/dev/stdin','utf8'\\)\\); console.log\\(d.error?.message ?? d.choices?.[0]?.message?.content\\)\")"
     ]
   }
 }

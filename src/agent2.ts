@@ -1,7 +1,7 @@
 // ── Config de IAs ─────────────────────────────────────────────────────────────
-// STT : Groq Whisper Large v3 Turbo  (GROQ_API_KEY)   — gratis
-// LLM : Groq Llama 3.3 70B           (GROQ_API_KEY)   — gratis
-// TTS : Cartesia Sonic-3             (CARTESIA_API_KEY)— gratis (free tier)
+// STT : OpenAI Whisper-1             (OPENAI_API_KEY)    — mejor accuracy ES
+// LLM : OpenAI GPT-4o mini           (OPENAI_API_KEY)    — rápido, buen tool use
+// TTS : Cartesia Sonic-3             (CARTESIA_API_KEY)  — voz natural
 //
 // Config original con IAs pagas → ver agent.ts:
 //   STT: deepgram/nova-2:es   (DEEPGRAM_API_KEY)
@@ -17,7 +17,7 @@ import {
     defineAgent,
     voice,
 } from '@livekit/agents';
-import { LLM as OpenAILLM, STT as OpenAISTT } from '@livekit/agents-plugin-openai';
+import { STT as OpenAISTT, LLM as OpenAILLM } from '@livekit/agents-plugin-openai';
 import { TTS as CartesiaTTS } from '@livekit/agents-plugin-cartesia';
 import * as silero from '@livekit/agents-plugin-silero';
 import { fileURLToPath } from 'node:url';
@@ -50,8 +50,8 @@ Sé amable, conciso y útil en tus respuestas.`;
 function createSession(vad: silero.VAD): voice.AgentSession {
     return new voice.AgentSession({
         vad,
-        stt: OpenAISTT.withGroq({ language: "es" }),
-        llm: OpenAILLM.withGroq({ model: "llama-3.1-8b-instant" }),
+        stt: new OpenAISTT({ model: "whisper-1", language: "es" }),
+        llm: new OpenAILLM({ model: "gpt-4o-mini" }),
         tts: new CartesiaTTS({
             model: "sonic-3",
             voice: "15d0c2e2-8d29-44c3-be23-d585d5f154a1",
