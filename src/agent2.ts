@@ -149,9 +149,12 @@ export default defineAgent({
         await currentSession.start({ agent: assistant, room: ctx.room });
         logEvent("SESSION_STARTED", { room: roomName });
 
-        currentSession.generateReply({
-            instructions: 'Saluda al usuario y ofrece tu asistencia.',
-        });
+        // Saludar solo si ya hay participantes en la sala al conectar el agente
+        if (existing.length > 0) {
+            currentSession.generateReply({
+                instructions: 'Saluda al usuario y ofrece tu asistencia.',
+            });
+        }
     },
 });
 
