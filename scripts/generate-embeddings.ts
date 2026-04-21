@@ -11,23 +11,38 @@ const __dirname = dirname(__filename);
 async function generateEmbeddings() {
     const embeddingsService = new EmbeddingsService();
 
-    console.log('📚 Generador de Embeddings\n');
+    const nameArg = process.argv.find(a => a.startsWith('--name='))?.split('=')[1]
+        ?? (process.argv.indexOf('--name') !== -1 ? process.argv[process.argv.indexOf('--name') + 1] : null)
+        ?? 'restaurant';
 
-    // Read the database file
-    const filePath = join(__dirname, '..', 'data', 'restaurant-database.txt');
-    const embeddingsPath = join(__dirname, '..', 'data', 'restaurant-database-embeddings.json');
+    console.log(`📚 Generador de Embeddings — dataset: ${nameArg}\n`);
 
-    console.log(`📖 Leyendo: ${filePath}`);
-    const content = readFileSync(filePath, 'utf-8');
+    const embeddingsPath = join(__dirname, '..', 'data', `${nameArg}-database-embeddings.json`);
 
-    // Split content into sections
-    const sections = content.split('\n\n').filter(section => section.trim().length > 0);
-    console.log(`✓ Encontradas ${sections.length} secciones\n`);
+    // Detect input file: prefer .json, fallback to .txt
+    const jsonPath = join(__dirname, '..', 'data', `${nameArg}-database.json`);
+    const txtPath  = join(__dirname, '..', 'data', `${nameArg}-database.txt`);
 
-    // Create document chunks
-    const documents: DocumentChunk[] = sections.map(section => ({
-        content: section.trim(),
-    }));
+    let documents: DocumentChunk[];
+
+    const { existsSync } = await import('fs');
+    if (existsSync(jsonPath)) {
+        console.log(`📖 Leyendo JSON: ${jsonPath}`);
+        const raw = JSON.parse(readFileSync(jsonPath, 'utf-8')) as Array<{ title?: string; content: string } | string>;
+        documents = raw.map(entry => ({
+            content: typeof entry === 'string'
+                ? entry.trim()
+                : entry.title ? `${entry.title}\n${entry.content}`.trim() : entry.content.trim(),
+        }));
+    } else {
+        console.log(`📖 Leyendo TXT: ${txtPath}`);
+        const content = readFileSync(txtPath, 'utf-8');
+        documents = content.split('\n\n')
+            .filter(s => s.trim().length > 0)
+            .map(s => ({ content: s.trim() }));
+    }
+
+    console.log(`✓ Encontradas ${documents.length} secciones\n`);
 
     // Generate embeddings
     console.log('🔄 Generando embeddings con Gemini...');
@@ -53,7 +68,7 @@ async function generateEmbeddings() {
     console.log('📊 Resumen:');
     console.log(`   - Secciones procesadas: ${documents.length}`);
     console.log(`   - Dimensiones del vector: ${documents[0]?.embedding?.length || 0}`);
-    console.log(`   - Archivo generado: restaurant-database-embeddings.json`);
+    console.log(`   - Archivo generado: ${nameArg}-database-embeddings.json`);
 }
 
 // Run the script

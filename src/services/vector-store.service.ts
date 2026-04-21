@@ -23,13 +23,17 @@ export class VectorStoreService {
     private embeddingsService: EmbeddingsService;
     private cache: CacheService<QueryCacheValue>;
 
+    private embeddingsFile: string;
+
     constructor(
+        embeddingsFile?: string,
         embeddingsService?: EmbeddingsService,
         cache?: CacheService<QueryCacheValue>
     ) {
+        this.embeddingsFile = embeddingsFile ?? 'restaurant-database-embeddings.json';
         this.embeddingsService = embeddingsService ?? new EmbeddingsService();
         this.cache = cache ?? new CacheService<QueryCacheValue>({
-            ttl: 1000 * 60 * 30, // 30 minutos
+            ttl: 1000 * 60 * 30,
             maxSize: 100
         });
     }
@@ -42,7 +46,7 @@ export class VectorStoreService {
             return;
         }
 
-        const embeddingsPath = join(__dirname, '..', '..', 'data', 'restaurant-database-embeddings.json');
+        const embeddingsPath = join(__dirname, '..', '..', 'data', this.embeddingsFile);
 
         if (!existsSync(embeddingsPath)) {
             throw new Error(

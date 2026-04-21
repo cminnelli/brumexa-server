@@ -10,6 +10,8 @@
     "agent-paid": "tsx src/agent.ts dev",
     "server": "tsx src/server/api.ts",
     "generate-embeddings": "tsx scripts/generate-embeddings.ts",
+    "generate-embeddings:brumelab": "tsx scripts/generate-brumelab-embeddings.ts",
+    "agentbrume": "tsx src/agent3.ts dev",
     "clean": "rm -rf node_modules dist pnpm-lock.yaml"
   },
   "keywords": [],
